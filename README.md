@@ -67,7 +67,7 @@ yml-db skills             # print the agent guides in skills/
 ```ts
 import { defineTable, tableFrom, loadTable, checkTable, findSchemas, listPrompts } from "yml-db";
 
-defineTable<T>(url: string, name: string, schema: z.ZodType<T>, options?: { check?: (rows: Row<T>[]) => string[] | undefined }): Table<T>  // a Table stored in db/ beside `url`
+defineTable<T>(url: string, name: string, schema: z.ZodType<T>, options?: { check?: (records: T[]) => string[] | undefined }): Table<T>  // a Table stored in db/ beside `url`
 tableFrom<T>(schema: z.ZodType<T>, records: Record<string, T> | Iterable<readonly [string, T]>): Table<T>  // an in-memory Table, for tests
 loadTable(schemaFile: string): Promise<Table<unknown>>                      // import a _schema.ts file
 checkTable(table: Table<unknown>): { checked: number; problems: string[] }  // validate a Table's records and prompts
