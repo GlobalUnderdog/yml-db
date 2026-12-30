@@ -64,7 +64,30 @@ yml-db skills             # print the agent guides in skills/
 
 ## Library
 
-The package also exports `loadTable`, `checkTable`, `findSchemas`, `listPrompts`, and `tableFrom` (an in-memory Table for tests). Each Table has `list`, `get`, `create`, `update`, `delete`, `rename`, and `validate`.
+```ts
+import { defineTable, tableFrom, loadTable, checkTable, findSchemas, listPrompts } from "yml-db";
+
+defineTable<T>(url: string, name: string, schema: z.ZodType<T>, options?: { check?: (rows: Row<T>[]) => string[] | undefined }): Table<T>  // a Table stored in db/ beside `url`
+tableFrom<T>(schema: z.ZodType<T>, records: Record<string, T> | Iterable<readonly [string, T]>): Table<T>  // an in-memory Table, for tests
+loadTable(schemaFile: string): Promise<Table<unknown>>                      // import a _schema.ts file
+checkTable(table: Table<unknown>): { checked: number; problems: string[] }  // validate a Table's records and prompts
+findSchemas(root: string, options?: { includeHidden?: boolean }): string[]  // paths of every _schema.ts under `root`
+listPrompts(dir: string): { name: string; description: string }[]           // the Table Prompts in a Table folder
+```
+
+Each `Table<T>` has these methods, all synchronous. A `Row<T>` is `{ id: string; file: string; record: T }`.
+
+```ts
+table.list(filter?: (record: T) => boolean): Row<T>[]                  // rows sorted by ID; `for (const row of table)` also works
+table.get(id: string): T | undefined                                   // one record, or undefined if there is none
+table.create(id: string, record: T): void                              // add a record; throws if the ID exists
+table.update(id: string, patch: Partial<T>, unset?: (keyof T)[]): void // replace top-level fields, and remove those in `unset`
+table.delete(id: string): void                                         // remove a record
+table.rename(from: string, to: string): void                           // change a record's ID; throws if `to` exists
+table.validate(): string[]                                             // every problem found; empty if all records are valid
+```
+
+Reads and writes throw if a record doesn't match the schema. `update`, `delete` and `rename` throw if the record doesn't exist.
 
 ## Agent guides
 
