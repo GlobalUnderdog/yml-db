@@ -1,0 +1,85 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - id: release
+        run: node scripts/release.mts publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Install the release into a new project and check a table with it.
+  # Node 20 cannot load TypeScript itself, so it covers the tsx fallback.
+  verify-install:
+    needs: release
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        how: [npm, pnpm, bun, yarn1]
+        node: [20, 24]
+    env:
+      SPEC: github:${{ github.repository }}#${{ needs.release.outputs.tag }}
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: oven-sh/setup-bun@v2
+      - name: Install and check a table
+        run: |
+          set -euo pipefail
+          mkdir -p app/books/db && cd app
+          echo '{"private":true,"type":"module"}' > package.json
+          case "${{ matrix.how }}" in
+            npm)   npm install -D "$SPEC" zod@4 ;;
+            pnpm)  pnpm add -D "$SPEC" zod@4 ;;
+            bun)   bun add -d "$SPEC" zod@4 ;;
+            yarn1) npm install -g yarn@1; yarn add -D "$SPEC" zod@4 ;;
+          esac
+          cat > books/_schema.ts <<'EOF'
+          import { defineTable } from "yml-db";
+          import { z } from "zod";
+          const schema: z.ZodType<{ title: string }> = z.strictObject({ title: z.string() });
+          export default defineTable(import.meta.url, "books", schema);
+          EOF
+          bin=node_modules/.bin/yml-db
+          test "$($bin --version)" = "${TAG#v}"
+          $bin check --fix
+          $bin create books dune '{title: Dune}'
+          $bin check | grep '1 files in 1 table(s)'
+          if $bin create books bad '{title: 1}'; then exit 1; fi
+          $bin skills layout | grep '# Table layout'

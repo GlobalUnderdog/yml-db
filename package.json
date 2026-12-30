@@ -1,0 +1,57 @@
+{
+	"name": "yml-db",
+	"version": "0.1.0",
+	"description": "Typed data tables stored as plain YAML files, checked with Zod",
+	"license": "MIT",
+	"repository": "github:GlobalUnderdog/yml-db",
+	"type": "module",
+	"bin": {
+		"yml-db": "dist/cli.js"
+	},
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./cli": {
+			"types": "./dist/cli.d.ts",
+			"import": "./dist/cli.js"
+		}
+	},
+	"files": [
+		"dist",
+		"skills"
+	],
+	"engines": {
+		"node": ">=20"
+	},
+	"packageManager": "pnpm@10.15.0",
+	"pnpm": {
+		"onlyBuiltDependencies": [
+			"esbuild"
+		]
+	},
+	"scripts": {
+		"build": "tsc",
+		"dev": "node src/cli.ts",
+		"typecheck": "tsc --noEmit && tsc -p scripts && tsc -p tsconfig.test.json",
+		"test": "vitest run src && node --test scripts/*.test.mts",
+		"lint": "biome check .",
+		"format": "biome check --write ."
+	},
+	"dependencies": {
+		"commander": "^11.1.0",
+		"tsx": "^4.23.13",
+		"yaml": "2.9.1"
+	},
+	"peerDependencies": {
+		"zod": "^4.0.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.8",
+		"@types/node": "^22.20.2",
+		"typescript": "^5.9.3",
+		"vitest": "^3.2.4",
+		"zod": "^4.6.6"
+	}
+}
