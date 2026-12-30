@@ -32,7 +32,6 @@
 		]
 	},
 	"scripts": {
-		"build": "tsc",
 		"dev": "node src/cli.ts",
 		"typecheck": "tsc --noEmit && tsc -p scripts && tsc -p tsconfig.test.json",
 		"test": "vitest run src && node --test scripts/*.test.mts",
